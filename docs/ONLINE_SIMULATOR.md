@@ -44,3 +44,59 @@ The Wokwi project uses an ESP32 DevKit board so the GPIOs are easy to inspect. T
 - Browser walkthrough: scripted classification and simulated sensor readings; no hardware connection.
 - Wokwi: virtual ESP32, HX711 and servo only; no real camera inference, cloud API or physical waste deposit.
 - The current hardware has no bin-deposit sensor. A servo movement is not proof that an item landed in the intended bin.
+
+
+## Add camera-based AI classification to the browser demo
+
+The browser walkthrough now includes a live webcam panel powered by a custom
+Teachable Machine image model. The model runs in the browser; webcam frames are
+not uploaded by this page to the EcoScan backend.
+
+### Train the e-waste image model
+
+1. Open [Teachable Machine – Image Project](https://teachablemachine.withgoogle.com/train/image).
+2. Create one image class for each label below:
+   - `smartphone`
+   - `pcb`
+   - `charger`
+   - `swollen_battery`
+   - `battery`
+   - `unknown`
+3. For each class, collect several dozen varied examples (different angles,
+   distances, lighting and backgrounds). Do not train and test on identical
+   photos. Keep the item centered and the background varied.
+4. Click **Train Model**. Test with photos and objects that were not part of the
+   training examples.
+5. Use **Export Model → TensorFlow.js → Upload my model** and copy the model URL.
+
+### Load it into EcoScan
+
+1. Deploy the latest repository revision, then open
+   `https://<your-ecoscan-domain>/hardware-sim/`.
+2. Click **START CAMERA** and allow camera access in the browser.
+3. Paste the Teachable Machine model URL in the model URL field and click
+   **LOAD AI MODEL**.
+4. Hold an e-waste object in the webcam view and click **CLASSIFY FRAME**.
+5. Review the AI class and confidence, then click **RUN CYCLE** to animate the
+   matching sorting route.
+
+### Class-name mapping and safety behavior
+
+The browser demo maps class labels containing `smartphone`/`phone` to the phone
+sample, `pcb`/`circuit_board` to PCB, and `charger`/`adapter` to charger.
+A class containing `swollen` or `damaged_battery` maps to the hazardous safety
+hold. A generic `battery`, unknown class, or prediction below 65% confidence maps
+to quarantine/manual review. Rename Teachable Machine classes to match these
+labels so the mapping is predictable.
+
+A camera image cannot prove that a device powers on, that a battery is electrically
+safe, or that internal components are reusable. This image classifier identifies
+visible categories only. Keep battery and uncertain-item decisions under operator
+review; do not treat confidence as proof of safety.
+
+### Camera access troubleshooting
+
+Use the deployed HTTPS URL (or localhost), not an ordinary insecure HTTP address.
+Allow camera permissions in the browser's site settings. Close other apps that may
+be using the webcam. If the model fails to load, verify the copied share URL and
+that the model was exported as TensorFlow.js.
