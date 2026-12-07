@@ -29,7 +29,7 @@
   ],
   "connections": [
     [
-      "esp:3V3",
+      "esp:5V",
       "hx1:VCC",
       "red",
       []
