@@ -30,7 +30,9 @@ static constexpr int HX711_SCK = 13;
 static constexpr int SAFE_ANGLE = 90;
 static constexpr int MIN_ANGLE = 20;
 static constexpr int MAX_ANGLE = 160;
-static constexpr float SCALE_FACTOR = 2280.0f;
+// Wokwi 5kg model: 2100 raw counts / 5000 g = 0.42 counts per gram.
+// Recalibrate this factor for the real load cell before physical deployment.
+static constexpr float SCALE_FACTOR = 0.42f;
 
 Servo diverter;
 HX711 loadCell;
