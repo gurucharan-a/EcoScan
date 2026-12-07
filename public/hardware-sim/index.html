@@ -174,11 +174,21 @@ function choose(kind){
 }
 function highlightBin(name){document.querySelectorAll(".bin").forEach(b=>b.classList.toggle("active",b.dataset.bin===name));}
 function finish(){
-  const s=samples[selected];setAngle(90,true);setPhase("CYCLE COMPLETE","Servo returned to safe position. Movement completed; bin deposit is not sensed.");
-  $("interlock").textContent="CLEAR";$("interlock").className="ok";highlightBin(s.bin);
-  addLog("SERVO: returned to 90° safe position.","good");
-  addLog("ACK: movement complete; bin deposit not sensed.","good");
-  addLog("CYCLE COMPLETE · destination="+s.label,"good");
+  const s=samples[selected],held=selected==="swollen"||selected==="unknown";
+  setAngle(90,true);highlightBin(s.bin);
+  if(held){
+    setPhase("SAFETY HOLD","No automatic sorting was performed. The sample remains for operator review.");
+    $("interlock").textContent="HOLD";$("interlock").className="amber";
+    addLog("SAFETY HOLD: no SORT command was sent; servo stayed at 90°.","warn");
+    addLog("RECOMMENDED DESTINATION: "+s.label+" (not deposited).","warn");
+    addLog("Operator review/confirmation required before physical handling.","warn");
+  }else{
+    setPhase("CYCLE COMPLETE","Servo returned to safe position. Movement completed; bin deposit is not sensed.");
+    $("interlock").textContent="CLEAR";$("interlock").className="ok";
+    addLog("SERVO: returned to 90° safe position.","good");
+    addLog("ACK: movement complete; bin deposit not sensed.","good");
+    addLog("CYCLE COMPLETE · destination="+s.label,"good");
+  }
   $("run").disabled=false;running=false;
 }
 function runCycle(){
@@ -201,15 +211,27 @@ function runCycle(){
   later(()=>{
     if(cycle!==id)return;
     const safe=selected==="swollen"||selected==="unknown";
-    $("interlock").textContent=safe?"REVIEW":"PASSED";$("interlock").className=safe?"amber":"ok";
-    setPhase("ROUTING DECISION",safe?s.note:"Interlocks passed. Destination: "+s.label+".");
-    addLog("INTERLOCK: "+(safe?"special handling / manual review required":"passed")+" · destination="+s.label,safe?"warn":"good");
-    addLog("COMMAND: SORT angle_deg="+s.angle+" (bounded 20–160).");
+    $("interlock").textContent=safe?"HOLD":"PASSED";$("interlock").className=safe?"amber":"ok";
+    setPhase(safe?"SAFETY HOLD":"ROUTING DECISION",safe?s.note+" Automatic sorting is blocked pending operator review.":"Interlocks passed. Destination: "+s.label+".");
+    if(safe){
+      addLog("INTERLOCK: automatic SORT blocked; operator review required.","warn");
+      addLog("RECOMMENDED DESTINATION: "+s.label+" · no servo command will be sent.","warn");
+    }else{
+      addLog("INTERLOCK: passed · destination="+s.label,"good");
+      addLog("COMMAND: SORT angle_deg="+s.angle+" (bounded 20–160).");
+    }
   },2500);
   later(()=>{
     if(cycle!==id)return;
-    setPhase("SERVO MOVING","Diverter gate moving to "+s.label+" destination.");
-    setAngle(s.angle,false);addLog("SERVO: commanded to "+s.angle+"° for "+s.label+".","good");
+    const held=selected==="swollen"||selected==="unknown";
+    if(held){
+      setPhase("MANUAL REVIEW REQUIRED","Servo remains at the 90° safe position. No automatic movement.");
+      setAngle(90,true);highlightBin(s.bin);
+      addLog("SERVO: command suppressed by safety interlock; parked at 90°.","warn");
+    }else{
+      setPhase("SERVO MOVING","Diverter gate moving to "+s.label+" destination.");
+      setAngle(s.angle,false);addLog("SERVO: commanded to "+s.angle+"° for "+s.label+".","good");
+    }
   },3350);
   later(()=>{if(cycle===id)finish();},5250);
 }
