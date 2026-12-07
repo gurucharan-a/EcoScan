@@ -31,6 +31,18 @@ button{font:inherit}.primary,.secondary,.stop{padding:11px 12px;border-radius:10
 .primary:disabled{opacity:.55;cursor:wait}.secondary{border:1px solid var(--line);background:#1b2b41;color:#d9e6f5}.stop{grid-column:1/-1;border:1px solid #75434d;background:#38232c;color:#ffb9bd}
 .hint{color:var(--muted);font-size:11px;margin:0}
 .right{display:grid;gap:18px;grid-template-rows:auto auto}
+.cameraPanel{display:grid;grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:16px;align-items:center}
+.cameraFrame{background:#07111d;border:1px solid #30445c;border-radius:12px;overflow:hidden;min-height:155px;display:grid;place-items:center;position:relative}
+.cameraFrame video{width:100%;height:100%;min-height:155px;max-height:190px;object-fit:cover;display:block}
+.cameraPlaceholder{padding:20px;text-align:center;color:var(--muted);font-size:11px}
+.cameraActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.cameraActions button{flex:1;min-width:115px}
+.modelInput{width:100%;background:#0b1727;border:1px solid #30445c;border-radius:8px;padding:10px;color:var(--text);font:11px ui-monospace,monospace}
+.aiStatus{font-size:11px;color:var(--muted);margin-top:8px;min-height:18px}
+.aiPrediction{margin-top:10px;padding:10px;border:1px solid #2a4355;border-radius:9px;background:#0d1b2a;font-size:11px;color:#c3d6e8}
+.aiPrediction b{color:var(--teal)}
+@media(max-width:850px){.cameraPanel{grid-template-columns:1fr}}
+
 .machine{min-height:360px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#204255 0%,#111d30 52%,#101827 100%)}
 .machineHead{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;z-index:2}.machineHead .tiny{font-size:10px;color:var(--muted)}
 .stage{position:relative;margin:22px auto 0;max-width:690px;height:230px;border:1px solid #496078;border-radius:14px;background:linear-gradient(160deg,#152b3c,#0b1423);box-shadow:inset 0 0 45px #0006}
@@ -102,6 +114,30 @@ footer{margin-top:17px;color:#73859d;font-size:10px;display:flex;justify-content
   </section>
 
   <div class="right">
+    <section class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px;flex-wrap:wrap">
+        <div><h2 style="margin:0 0 4px">AI camera classification</h2><div class="tiny" style="color:var(--muted);font-size:11px">Use your webcam and a custom EcoScan image model</div></div>
+        <div class="pill" id="aiPill">MODEL NOT LOADED</div>
+      </div>
+      <div class="cameraPanel">
+        <div class="cameraFrame">
+          <video id="cameraVideo" autoplay muted playsinline hidden></video>
+          <div id="cameraPlaceholder" class="cameraPlaceholder">📷<br><br>Camera preview will appear here<br>Allow browser camera access</div>
+        </div>
+        <div>
+          <label for="modelUrl">Teachable Machine model URL</label>
+          <input id="modelUrl" class="modelInput" type="url" placeholder="https://teachablemachine.withgoogle.com/models/XXXXX/">
+          <div class="cameraActions">
+            <button class="secondary" id="startCamera">START CAMERA</button>
+            <button class="secondary" id="loadAiModel">LOAD AI MODEL</button>
+            <button class="primary" id="classifyCamera" disabled>CLASSIFY FRAME</button>
+          </div>
+          <div class="aiStatus" id="aiStatus">Train an image model and paste its share URL to enable AI classification.</div>
+          <div class="aiPrediction" id="aiPrediction">Prediction: <b>Waiting for model</b><br>Top class and confidence will appear here.</div>
+        </div>
+      </div>
+      <p class="hint" style="margin-top:11px">The trained model runs in this browser. Low-confidence or unrecognized results go to quarantine/manual review. A visible image cannot confirm whether a battery is electrically safe or a device works.</p>
+    </section>
     <section class="panel machine">
       <div class="machineHead"><div><h2 style="margin:0 0 4px">Live machine view</h2><div class="tiny">Conceptual sorting chamber · not to scale</div></div><div class="pill" id="phasePill">IDLE · SAFE</div></div>
       <div class="stage">
@@ -144,6 +180,7 @@ footer{margin-top:17px;color:#73859d;font-size:10px;display:flex;justify-content
 <div class="disclaimer"><b>Demo transparency:</b> This page is a browser-based digital simulation. The selected sample supplies a scripted classification, the slider supplies a simulated HX711 weight, and CSS animates the servo gate. It does not connect to a physical ESP32, camera or sensor, and it does not verify that an item reached a bin. Use the Wokwi project in the repository for pin-level ESP32 + HX711 + servo simulation.</div>
 <footer><span>EcoScan · Smart E-Waste Analyzer & Segregator</span><span>Virtual prototype · Measurements are simulated</span></footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
 <script>
 const samples = {
   phone:{icon:"📱",name:"Smartphone",grams:280,category:"Consumer electronics",bin:"reuse",label:"Reuse",angle:30,confidence:"96%",note:"Device selected for reuse assessment."},
@@ -244,6 +281,72 @@ function reset(){
   if(running)stopCycle();clearTimers();$("log").innerHTML="";highlightBin("");$("interlock").textContent="READY";$("interlock").className="ok";$("beam").style.opacity=".35";
   choose("phone");setAngle(90,true);setPhase("IDLE · SAFE","System ready. Servo is parked in the safe position.");addLog("EcoScan virtual controller booted.","good");addLog("ESP32 · HX711 · SG90 servo ready.");
 }
+
+let cameraStream=null,tmModel=null;
+async function startCamera(){
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera access requires HTTPS or localhost and a supported browser.");
+    cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:640},height:{ideal:480}},audio:false});
+    $("cameraVideo").srcObject=cameraStream;
+    $("cameraVideo").hidden=false;
+    $("cameraPlaceholder").hidden=true;
+    await $("cameraVideo").play();
+    $("aiStatus").textContent="Camera ready. Load your trained model, then classify an item.";
+    addLog("CAMERA: browser webcam connected.","good");
+  }catch(e){$("aiStatus").textContent="Camera error: "+e.message;addLog("CAMERA ERROR: "+e.message,"warn");}
+}
+async function loadAiModel(){
+  const raw=$("modelUrl").value.trim();
+  const prefix="https://teachablemachine.withgoogle.com/models/";
+  const modelPath=raw.startsWith(prefix)?raw.slice(prefix.length).replace(/\/$/,""):"";
+  const safePath=modelPath.length>0&&Array.from(modelPath).every(ch=>
+    (ch>="a"&&ch<="z")||(ch>="A"&&ch<="Z")||(ch>="0"&&ch<="9")||ch==="-"||ch==="_"
+  );
+  if(!safePath){$("aiStatus").textContent="Paste a valid Teachable Machine model share URL first.";return;}
+  if(!window.tmImage){$("aiStatus").textContent="AI library did not load. Check your internet connection and refresh.";return;}
+  $("loadAiModel").disabled=true;$("aiStatus").textContent="Loading image model…";
+  try{
+    const base=prefix+modelPath+"/";
+    tmModel=await window.tmImage.load(base+"model.json",base+"metadata.json");
+    $("aiPill").textContent="CUSTOM MODEL READY";
+    $("aiPill").style.borderColor="#2d746c";$("aiPill").style.color="#8df2d9";
+    $("aiStatus").textContent="Model loaded ("+tmModel.getTotalClasses()+" classes). Start camera and classify an item.";
+    $("classifyCamera").disabled=!cameraStream;
+    addLog("AI MODEL: loaded "+tmModel.getTotalClasses()+" classes.","good");
+  }catch(e){tmModel=null;$("aiPill").textContent="MODEL ERROR";$("aiStatus").textContent="Could not load model: "+e.message;$("classifyCamera").disabled=true;}
+  finally{$("loadAiModel").disabled=false;}
+}
+function mapAiClass(label,confidence){
+  const n=String(label).toLowerCase().replaceAll(" ","_").replaceAll("-","_");
+  if(confidence<0.65)return "unknown";
+  if(n.includes("swollen")||n.includes("damaged_battery")||n.includes("bulging_battery"))return "swollen";
+  if(n.includes("phone")||n.includes("smartphone")||n.includes("mobile"))return "phone";
+  if(n.includes("pcb")||n.includes("circuit_board")||n.includes("printed_circuit"))return "pcb";
+  if(n.includes("charger")||n.includes("adapter")||n.includes("adaptor"))return "charger";
+  if(n.includes("battery"))return "unknown";
+  if(n.includes("unknown")||n.includes("other")||n.includes("background"))return "unknown";
+  return "unknown";
+}
+async function classifyCamera(){
+  if(!tmModel){$("aiStatus").textContent="Load your trained AI model first.";return;}
+  if(!cameraStream||$("cameraVideo").readyState<2){$("aiStatus").textContent="Start the camera first.";return;}
+  $("classifyCamera").disabled=true;$("aiStatus").textContent="Analyzing camera frame…";
+  try{
+    const predictions=await tmModel.predict($("cameraVideo"));
+    predictions.sort((a,b)=>b.probability-a.probability);
+    const best=predictions[0],confidence=best.probability,kind=mapAiClass(best.className,confidence);
+    const safeLabel=String(best.className).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    $("aiPrediction").innerHTML="AI result: <b>"+safeLabel+"</b><br>Confidence: <b>"+(confidence*100).toFixed(1)+"%</b><br>Mapped EcoScan sample: <b>"+samples[kind].name+"</b>";
+    choose(kind);
+    $("aiStatus").textContent=confidence>=0.65?"Classification complete. Review the mapped sample, then run the sorting cycle.":"Low confidence. Item sent to quarantine/manual review.";
+    addLog("AI CLASSIFIER: "+best.className+" · "+(confidence*100).toFixed(1)+"% → "+samples[kind].name,confidence>=0.65?"good":"warn");
+  }catch(e){$("aiStatus").textContent="Classification error: "+e.message;addLog("AI CLASSIFICATION ERROR: "+e.message,"warn");}
+  finally{$("classifyCamera").disabled=!tmModel||!cameraStream;}
+}
+$("startCamera").addEventListener("click",startCamera);
+$("loadAiModel").addEventListener("click",loadAiModel);
+$("classifyCamera").addEventListener("click",classifyCamera);
+
 document.querySelectorAll(".choice").forEach(b=>b.addEventListener("click",()=>choose(b.dataset.kind)));
 $("weight").addEventListener("input",e=>updateWeight(e.target.value));
 $("run").addEventListener("click",runCycle);$("stop").addEventListener("click",stopCycle);$("reset").addEventListener("click",reset);
