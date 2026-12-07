@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "author": "EcoScan Team",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 30,
+      "left": 20,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hx711",
+      "id": "hx1",
+      "top": 65,
+      "left": 350,
+      "attrs": {
+        "type": "5kg"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo1",
+      "top": 280,
+      "left": 350,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "esp:3V3",
+      "hx1:VCC",
+      "red",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "hx1:GND",
+      "black",
+      []
+    ],
+    [
+      "esp:12",
+      "hx1:DT",
+      "green",
+      []
+    ],
+    [
+      "esp:13",
+      "hx1:SCK",
+      "yellow",
+      []
+    ],
+    [
+      "esp:5V",
+      "servo1:V+",
+      "red",
+      []
+    ],
+    [
+      "esp:GND.1",
+      "servo1:GND",
+      "black",
+      []
+    ],
+    [
+      "esp:14",
+      "servo1:PWM",
+      "orange",
+      []
+    ]
+  ],
+  "serialMonitor": {
+    "display": "always",
+    "newline": "lf"
+  }
+}

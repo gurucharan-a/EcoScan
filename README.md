@@ -34,6 +34,15 @@ deploys with zero env vars.
 4. Deploy. `backend/`, `firmware/`, and `docs/` are excluded from uploads via
    `.vercelignore`; the legacy `api/` serverless functions are untouched.
 
+## Online hardware simulation
+
+After the latest Vercel deployment is ready, open
+`https://<your-ecoscan-domain>/hardware-sim/` for the interactive browser walkthrough.
+For a pin-level ESP32 + HX711 + servo simulation, open
+[Wokwi's ESP32 project](https://wokwi.com/projects/new/esp32) and follow
+[`docs/ONLINE_SIMULATOR.md`](docs/ONLINE_SIMULATOR.md). The Wokwi sketch and wiring
+diagram are in `simulation/wokwi/`.
+
 ## Hardware mode (optional, local)
 
 ```bash
@@ -81,7 +90,8 @@ legacy `prisma/schema.prisma` untouched.
 - `backend/app/main.py` — FastAPI (SQLite, token-gated device routes)
 - `backend/tests/` — pytest lifecycle/interlock tests
 - `firmware/` — ESP32 `.ino` + `config.example.h` + `WIRING.md` (BOM in INR)
-- `docs/` — ARCHITECTURE, CALIBRATION, DEMO_TROUBLESHOOTING
+- `simulation/wokwi/` — virtual ESP32 + HX711 + servo project files
+- `docs/` — ARCHITECTURE, CALIBRATION, ONLINE_SIMULATOR, DEMO_TROUBLESHOOTING
 - `prisma/ecoscan.prisma` — production Postgres schema
 
 ## API (frontend store ≡ backend endpoints)

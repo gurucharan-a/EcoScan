@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>EcoScan Hardware Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#111c2d;--panel2:#172438;--line:#26364d;--muted:#8ea0b8;--text:#edf5ff;--teal:#39d5c3;--lime:#b8ed76;--amber:#ffcc72;--red:#ff7d83;--blue:#81b9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#18324b 0%,var(--bg) 58%);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1240px;margin:auto;padding:26px 22px 46px}
+header{display:flex;justify-content:space-between;align-items:center;gap:18px;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:42px;height:42px;border:1px solid #34756f;border-radius:13px;display:grid;place-items:center;color:var(--teal);background:#102b32;font-size:22px}
+h1{font-size:22px;line-height:1.1;margin:0;letter-spacing:-.5px}.sub{color:var(--muted);font-size:12px;margin-top:4px}
+.pill{border:1px solid #2d746c;background:#102f32;color:#8df2d9;border-radius:99px;padding:7px 12px;font-size:11px;letter-spacing:.09em;font-weight:800}
+h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#b7c7dc;margin:0 0 15px}
+.layout{display:grid;grid-template-columns:330px minmax(0,1fr);gap:18px}
+.panel{background:linear-gradient(160deg,rgba(23,36,56,.96),rgba(15,25,41,.98));border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:0 16px 50px #0002}
+.controls{display:flex;flex-direction:column;gap:18px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.choice{border:1px solid var(--line);border-radius:11px;background:#101b2c;color:var(--text);padding:11px 10px;text-align:left;cursor:pointer;min-height:76px;transition:.18s}
+.choice:hover{border-color:#58758e;transform:translateY(-1px)}.choice.active{border-color:var(--teal);background:#123239;box-shadow:inset 0 0 0 1px #39d5c344}
+.choice .emoji{font-size:20px;display:block;margin-bottom:5px}.choice b{font-size:12px;display:block}.choice small{font-size:10px;color:var(--muted)}
+label{display:flex;justify-content:space-between;align-items:center;color:#c7d4e5;font-size:12px;margin-bottom:9px}
+.value{font-variant-numeric:tabular-nums;color:var(--teal);font-weight:800;font-size:15px}
+input[type=range]{width:100%;accent-color:var(--teal);cursor:pointer}
+.rangeEnds{display:flex;justify-content:space-between;color:#70839d;font-size:10px;margin-top:2px}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+button{font:inherit}.primary,.secondary,.stop{padding:11px 12px;border-radius:10px;cursor:pointer;font-weight:800;font-size:12px}
+.primary{border:1px solid #39d5c3;background:linear-gradient(120deg,#28a99d,#47d9c5);color:#061a1e;box-shadow:0 8px 24px #26c7b333}
+.primary:disabled{opacity:.55;cursor:wait}.secondary{border:1px solid var(--line);background:#1b2b41;color:#d9e6f5}.stop{grid-column:1/-1;border:1px solid #75434d;background:#38232c;color:#ffb9bd}
+.hint{color:var(--muted);font-size:11px;margin:0}
+.right{display:grid;gap:18px;grid-template-rows:auto auto}
+.machine{min-height:360px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#204255 0%,#111d30 52%,#101827 100%)}
+.machineHead{display:flex;justify-content:space-between;align-items:center;gap:12px;position:relative;z-index:2}.machineHead .tiny{font-size:10px;color:var(--muted)}
+.stage{position:relative;margin:22px auto 0;max-width:690px;height:230px;border:1px solid #496078;border-radius:14px;background:linear-gradient(160deg,#152b3c,#0b1423);box-shadow:inset 0 0 45px #0006}
+.chamberTop{height:28px;border-bottom:1px solid #3d556d;background:#20384b;border-radius:13px 13px 0 0;display:flex;align-items:center;justify-content:center;gap:8px;color:#9fb8ca;font-size:9px;letter-spacing:.16em}
+.sensor{position:absolute;top:47px;left:50%;transform:translateX(-50%);width:53px;height:29px;border:2px solid #5e7f96;border-radius:8px;background:#0c1727;display:grid;place-items:center}
+.lens{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#b4e6ff,#2e7897 55%,#0d2637);box-shadow:0 0 12px #44cbe6}
+.scanbeam{position:absolute;top:78px;left:50%;width:2px;height:74px;background:linear-gradient(#45e2d0,transparent);box-shadow:0 0 14px #45e2d0;opacity:.35}
+.item{position:absolute;left:50%;top:115px;transform:translateX(-50%);width:48px;height:30px;border:1px solid #8aa5ba;border-radius:6px;background:linear-gradient(140deg,#93a6b3,#344a5e);box-shadow:0 8px 14px #0007;display:grid;place-items:center;font-size:17px;transition:.4s}
+.platform{position:absolute;left:50%;transform:translateX(-50%);top:152px;width:140px;height:10px;border-radius:3px;background:linear-gradient(90deg,#60758c,#b4c7d7,#5d7389);box-shadow:0 4px 12px #0008}
+.scaleBase{position:absolute;left:50%;transform:translateX(-50%);top:163px;width:56px;height:19px;background:#31475d;border:1px solid #678197;border-radius:0 0 5px 5px}
+.espTag{position:absolute;left:20px;top:46px;border:1px solid #3d776e;background:#102b30;border-radius:8px;padding:8px 10px;color:#a8eadb;font-size:10px}
+.servoTag{position:absolute;right:20px;top:52px;border:1px solid #856b45;background:#342b1b;border-radius:8px;padding:8px 10px;color:#f9d69a;font-size:10px}
+.gate{position:absolute;right:26%;top:154px;width:67px;height:8px;border-radius:8px;background:linear-gradient(90deg,#dca856,#fff0bd);transform-origin:8px 50%;transform:rotate(0deg);box-shadow:0 0 12px #efb95a55;transition:transform .65s cubic-bezier(.2,.8,.2,1)}
+.gate:before{content:"";position:absolute;left:0;top:-4px;width:16px;height:16px;border-radius:50%;background:#9aaec0;border:2px solid #e6f0f7}
+.belt{position:absolute;left:7%;right:7%;bottom:24px;height:17px;border:1px solid #50677d;border-radius:8px;background:repeating-linear-gradient(90deg,#25394d 0 18px,#30485d 18px 22px);box-shadow:0 5px 12px #0006}
+.belt:before{content:"";position:absolute;left:0;right:0;top:7px;border-top:1px dashed #91a9bc77}
+.bins{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px auto 0;max-width:690px}
+.bin{border:1px solid var(--line);border-radius:9px;background:#111d2d;padding:9px 5px;text-align:center;color:#9bacc1;transition:.25s}
+.bin .binIcon{font-size:18px}.bin b{display:block;font-size:10px;margin-top:4px}.bin small{font-size:9px;color:#71849e}
+.bin.active{border-color:var(--lime);background:#263421;box-shadow:0 0 20px #b8ed7633;color:#dcf6b5}
+.statusLine{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:15px;padding-top:13px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.statusLine strong{color:var(--teal);font-variant-numeric:tabular-nums}
+.lower{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.telemetry{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{background:#0f1a2a;border:1px solid #24364c;border-radius:10px;padding:11px}
+.metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}.metric b{font-size:16px;letter-spacing:-.3px}.ok{color:var(--lime)}.amber{color:var(--amber)}
+.log{height:145px;overflow:auto;background:#08111e;border:1px solid #233349;border-radius:10px;padding:10px 12px;font:10px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;color:#9fb7cb}
+.log p{margin:0;white-space:pre-wrap}.log .time{color:#637c95}.log .good{color:#8be9cb}.log .warn{color:#ffca80}
+.disclaimer{border:1px solid #51462c;background:#282416;border-radius:12px;padding:12px 14px;color:#e8d6ad;font-size:11px;margin-top:18px}
+footer{margin-top:17px;color:#73859d;font-size:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.controls{order:1}.right{order:2}.stage{height:220px}.lower{grid-template-columns:1fr}}
+@media(max-width:520px){main{padding:18px 12px 30px}header{align-items:flex-start}.pill{font-size:9px}.bins{gap:4px}.bin{padding:7px 2px}.bin b{font-size:9px}.telemetry{grid-template-columns:1fr 1fr}.servoTag{right:10px}.espTag{left:10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand"><div class="logo">♻</div><div><h1>EcoScan <span style="color:var(--teal)">Hardware Lab</span></h1><div class="sub">ESP32 · HX711 load cell · servo diverter · interactive prototype</div></div></div>
+  <div class="pill">BROWSER SIMULATION</div>
+</header>
+
+<div class="layout">
+  <section class="panel controls">
+    <div><h2>1 / Select e-waste sample</h2>
+      <div class="choices">
+        <button class="choice active" data-kind="phone"><span class="emoji">📱</span><b>Smartphone</b><small>Consumer electronics</small></button>
+        <button class="choice" data-kind="battery"><span class="emoji">🔋</span><b>Laptop battery</b><small>Battery pack</small></button>
+        <button class="choice" data-kind="pcb"><span class="emoji">🟩</span><b>Printed circuit board</b><small>Electronic component</small></button>
+        <button class="choice" data-kind="charger"><span class="emoji">🔌</span><b>Power adapter</b><small>Electrical accessory</small></button>
+        <button class="choice" data-kind="swollen"><span class="emoji">⚠️</span><b>Swollen battery</b><small>Safety-critical sample</small></button>
+        <button class="choice" data-kind="unknown"><span class="emoji">❔</span><b>Unknown item</b><small>Manual review required</small></button>
+      </div>
+    </div>
+    <div><label for="weight">2 / Simulated load-cell reading <span class="value" id="weightValue">280 g</span></label>
+      <input id="weight" type="range" min="0" max="5000" step="10" value="280">
+      <div class="rangeEnds"><span>0 g</span><span>5,000 g · 5 kg</span></div>
+    </div>
+    <div><h2>3 / Run the hardware cycle</h2>
+      <div class="actions">
+        <button class="primary" id="run">▶ RUN CYCLE</button>
+        <button class="secondary" id="reset">↺ RESET</button>
+        <button class="stop" id="stop">■ EMERGENCY STOP</button>
+      </div>
+      <p class="hint" style="margin-top:10px">Select an item, adjust its weight, then run. The device sequence and diverter are animated live.</p>
+    </div>
+    <div style="border-top:1px solid var(--line);padding-top:15px"><h2>Routing logic</h2>
+      <p class="hint">Reuse → 30° · Repair → 70° · Recycle → 110° · Hazardous → 150° · Quarantine → 90° (safe position)</p>
+    </div>
+  </section>
+
+  <div class="right">
+    <section class="panel machine">
+      <div class="machineHead"><div><h2 style="margin:0 0 4px">Live machine view</h2><div class="tiny">Conceptual sorting chamber · not to scale</div></div><div class="pill" id="phasePill">IDLE · SAFE</div></div>
+      <div class="stage">
+        <div class="chamberTop">ECOSCAN INSPECTION CHAMBER</div>
+        <div class="sensor"><div class="lens"></div></div>
+        <div class="scanbeam" id="beam"></div>
+        <div class="item" id="sampleItem">📱</div>
+        <div class="platform"></div><div class="scaleBase"></div>
+        <div class="espTag">ESP32<br><b>CONTROLLER</b></div>
+        <div class="servoTag">SG90 SERVO<br><b id="servoTagValue">90° · PARKED</b></div>
+        <div class="gate" id="gate"></div>
+        <div class="belt"></div>
+      </div>
+      <div class="bins">
+        <div class="bin" data-bin="reuse"><div class="binIcon">♻️</div><b>REUSE</b><small>30°</small></div>
+        <div class="bin" data-bin="repair"><div class="binIcon">🛠️</div><b>REPAIR</b><small>70°</small></div>
+        <div class="bin" data-bin="recycle"><div class="binIcon">🔄</div><b>RECYCLE</b><small>110°</small></div>
+        <div class="bin" data-bin="hazardous"><div class="binIcon">☣️</div><b>HAZARDOUS</b><small>150°</small></div>
+        <div class="bin" data-bin="quarantine"><div class="binIcon">🔒</div><b>QUARANTINE</b><small>90°</small></div>
+      </div>
+      <div class="statusLine"><span id="statusText">System ready. Servo is parked in the safe position.</span><strong id="angleReadout">SERVO 90°</strong></div>
+    </section>
+
+    <div class="lower">
+      <section class="panel"><h2>Device telemetry</h2>
+        <div class="telemetry">
+          <div class="metric"><small>ESP32 link</small><b class="ok">ONLINE</b></div>
+          <div class="metric"><small>HX711 reading</small><b id="teleWeight">280 g</b></div>
+          <div class="metric"><small>Servo position</small><b id="teleServo">90°</b></div>
+          <div class="metric"><small>Camera input</small><b class="amber">MOCK</b></div>
+          <div class="metric"><small>Classifier</small><b class="amber">DEMO</b></div>
+          <div class="metric"><small>Safety interlock</small><b class="ok" id="interlock">READY</b></div>
+        </div>
+      </section>
+      <section class="panel"><h2>Controller serial monitor</h2><div class="log" id="log" aria-live="polite"></div></section>
+    </div>
+  </div>
+</div>
+
+<div class="disclaimer"><b>Demo transparency:</b> This page is a browser-based digital simulation. The selected sample supplies a scripted classification, the slider supplies a simulated HX711 weight, and CSS animates the servo gate. It does not connect to a physical ESP32, camera or sensor, and it does not verify that an item reached a bin. Use the Wokwi project in the repository for pin-level ESP32 + HX711 + servo simulation.</div>
+<footer><span>EcoScan · Smart E-Waste Analyzer & Segregator</span><span>Virtual prototype · Measurements are simulated</span></footer>
+</main>
+<script>
+const samples = {
+  phone:{icon:"📱",name:"Smartphone",grams:280,category:"Consumer electronics",bin:"reuse",label:"Reuse",angle:30,confidence:"96%",note:"Device selected for reuse assessment."},
+  battery:{icon:"🔋",name:"Laptop battery",grams:640,category:"Battery pack",bin:"repair",label:"Repair",angle:70,confidence:"91%",note:"Battery pack requires condition verification before reuse."},
+  pcb:{icon:"🟩",name:"Printed circuit board",grams:185,category:"Electronic component",bin:"recycle",label:"Recycle",angle:110,confidence:"94%",note:"Board routed to the recycling stream."},
+  charger:{icon:"🔌",name:"Power adapter",grams:230,category:"Electrical accessory",bin:"recycle",label:"Recycle",angle:110,confidence:"93%",note:"Adapter routed to the recycling stream."},
+  swollen:{icon:"⚠️",name:"Swollen battery",grams:510,category:"Damaged lithium battery",bin:"hazardous",label:"Hazardous",angle:150,confidence:"SAFETY HOLD",note:"Hazardous interlock: isolate and send for specialist handling."},
+  unknown:{icon:"❔",name:"Unknown item",grams:390,category:"Unidentified e-waste",bin:"quarantine",label:"Quarantine",angle:90,confidence:"LOW",note:"Low confidence: quarantine and request manual review."}
+};
+let selected="phone",weight=280,running=false,timers=[],cycle=0,servoAngle=90;
+const $=id=>document.getElementById(id);
+const addLog=(message,kind="")=>{
+  const row=document.createElement("p");const stamp=new Date().toLocaleTimeString();
+  row.innerHTML='<span class="time">['+stamp+']</span> '+message.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])) ;
+  if(kind) row.className=kind;$("log").appendChild(row);$("log").scrollTop=$("log").scrollHeight;
+};
+function updateWeight(v){weight=Number(v);$("weightValue").textContent=weight.toLocaleString()+" g";$("teleWeight").textContent=weight.toLocaleString()+" g";}
+function setAngle(angle,parked=false){servoAngle=angle;$("gate").style.transform="rotate("+(angle-90)+"deg)";$("servoTagValue").textContent=angle+"° · "+(parked?"PARKED":"MOVING");$("angleReadout").textContent="SERVO "+angle+"°";$("teleServo").textContent=angle+"°";}
+function setPhase(text,detail){$("phasePill").textContent=text.toUpperCase();$("statusText").textContent=detail;}
+function clearTimers(){timers.forEach(clearTimeout);timers=[];}
+function later(fn,ms){timers.push(setTimeout(fn,ms));}
+function choose(kind){
+  if(running)return;selected=kind;const s=samples[kind];
+  document.querySelectorAll(".choice").forEach(b=>b.classList.toggle("active",b.dataset.kind===kind));
+  $("sampleItem").textContent=s.icon;$("sampleItem").style.background=kind==="swollen"?"linear-gradient(140deg,#ffb86b,#854a2d)":kind==="pcb"?"linear-gradient(140deg,#7aa66c,#254f3e)":"linear-gradient(140deg,#93a6b3,#344a5e)";
+  $("weight").value=s.grams;updateWeight(s.grams);
+  addLog("Sample loaded: "+s.name+" · "+s.category);
+}
+function highlightBin(name){document.querySelectorAll(".bin").forEach(b=>b.classList.toggle("active",b.dataset.bin===name));}
+function finish(){
+  const s=samples[selected];setAngle(90,true);setPhase("CYCLE COMPLETE","Servo returned to safe position. Movement completed; bin deposit is not sensed.");
+  $("interlock").textContent="CLEAR";$("interlock").className="ok";highlightBin(s.bin);
+  addLog("SERVO: returned to 90° safe position.","good");
+  addLog("ACK: movement complete; bin deposit not sensed.","good");
+  addLog("CYCLE COMPLETE · destination="+s.label,"good");
+  $("run").disabled=false;running=false;
+}
+function runCycle(){
+  if(running)return;running=true;cycle++;const id=cycle,s=samples[selected];
+  clearTimers();highlightBin("");$("run").disabled=true;$("interlock").textContent="CHECKING";$("interlock").className="amber";
+  setAngle(90,true);setPhase("SCANNING","Camera stage running with selected demo sample.");
+  addLog("---- CYCLE "+id+" START ----");
+  addLog("ESP32: controller online · Wi-Fi represented as simulated.");
+  addLog("CAMERA: sample input = "+s.name+" (scripted demo classification).","warn");
+  later(()=>{
+    if(cycle!==id)return;
+    setPhase("WEIGHING","HX711 virtual load cell is reading the selected weight.");
+    $("beam").style.opacity="1";addLog("HX711: stable simulated weight = "+weight+" g.","good");
+  },850);
+  later(()=>{
+    if(cycle!==id)return;
+    setPhase("CLASSIFYING","Demo rule set assigned a sample category.");
+    $("beam").style.opacity=".35";addLog("CLASSIFIER: "+s.category+" · confidence "+s.confidence,"warn");
+  },1650);
+  later(()=>{
+    if(cycle!==id)return;
+    const safe=selected==="swollen"||selected==="unknown";
+    $("interlock").textContent=safe?"REVIEW":"PASSED";$("interlock").className=safe?"amber":"ok";
+    setPhase("ROUTING DECISION",safe?s.note:"Interlocks passed. Destination: "+s.label+".");
+    addLog("INTERLOCK: "+(safe?"special handling / manual review required":"passed")+" · destination="+s.label,safe?"warn":"good");
+    addLog("COMMAND: SORT angle_deg="+s.angle+" (bounded 20–160).");
+  },2500);
+  later(()=>{
+    if(cycle!==id)return;
+    setPhase("SERVO MOVING","Diverter gate moving to "+s.label+" destination.");
+    setAngle(s.angle,false);addLog("SERVO: commanded to "+s.angle+"° for "+s.label+".","good");
+  },3350);
+  later(()=>{if(cycle===id)finish();},5250);
+}
+function stopCycle(){
+  if(!running){setAngle(90,true);setPhase("IDLE · SAFE","Servo parked. No active cycle.");addLog("E-STOP: system already idle.");return;}
+  cycle++;clearTimers();running=false;$("run").disabled=false;$("beam").style.opacity=".35";setAngle(90,true);$("interlock").textContent="STOPPED";$("interlock").className="amber";highlightBin("");
+  setPhase("EMERGENCY STOP","Cycle aborted. Servo returned to its safe position.");addLog("E-STOP: cycle aborted; servo parked at 90°.","warn");
+}
+function reset(){
+  if(running)stopCycle();clearTimers();$("log").innerHTML="";highlightBin("");$("interlock").textContent="READY";$("interlock").className="ok";$("beam").style.opacity=".35";
+  choose("phone");setAngle(90,true);setPhase("IDLE · SAFE","System ready. Servo is parked in the safe position.");addLog("EcoScan virtual controller booted.","good");addLog("ESP32 · HX711 · SG90 servo ready.");
+}
+document.querySelectorAll(".choice").forEach(b=>b.addEventListener("click",()=>choose(b.dataset.kind)));
+$("weight").addEventListener("input",e=>updateWeight(e.target.value));
+$("run").addEventListener("click",runCycle);$("stop").addEventListener("click",stopCycle);$("reset").addEventListener("click",reset);
+reset();
+</script>
+</body>
+</html>
